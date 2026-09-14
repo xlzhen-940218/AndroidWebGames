@@ -13,7 +13,7 @@
 - `app/src/main/assets/webgames/`：网页游戏目录，包含：
   - `index.html`：入口页面，展示“精选游戏”并支持搜索与视图切换。
   - `css/`、`js/`：样式与脚本文件。
-  - `games/`：各独立游戏页面（如 `tuixiangzi.html`、`wuziqi.html`、`tanchishe.html`、`eluosifangkuai.html`）。
+  - `games/`：各独立游戏页面（推箱子、五子棋、贪吃蛇、俄罗斯方块、美少女拼图、2048、打砖块、趣味数学大冒险等）。
   - `images/`：游戏资源图片。
 
 ## 网页端说明（来自 `assets/webgames`）
@@ -21,11 +21,14 @@
 这是一个适合本地或静态主机运行的小游戏集合，包含若干基于 HTML/CSS/JavaScript 的轻量级游戏，便于学习与演示。
 
 已包含的游戏（简述）：
-- 推箱子（`games/tuixiangzi.html`）：将箱子推到目标位置以胜利。
-- 五子棋（`games/wuziqi.html`）：本地双方下棋并判定胜负。
-- 贪吃蛇（`games/tanchishe.html`）：吃食物变长并尽量避免碰撞以获得更高分。
-- 俄罗斯方块（`games/eluosifangkuai.html`）：通过消除行获取分数，避免堆到顶部。
-- 美少女拼图（`games/pintu.html`）：拼图游戏
+- **推箱子**（`games/tuixiangzi.html`）：经典推箱子玩法，使用键盘控制角色移动并推箱子到目标位置。
+- **五子棋**（`games/wuziqi.html`）：棋盘落子、胜负判定的简单实现，适合学习和本地对弈。
+- **贪吃蛇**（`games/tanchishe.html`）：玩家控制一条移动的蛇去吃场景中出现的食物。每吃到一个食物蛇身会变长并增加得分；蛇不能撞到自己的身体或地图边界，否则游戏结束。支持方向键控制与移动端适配。
+- **俄罗斯方块**（`games/eluosifangkuai.html`）：由不同形状的方块从顶部连续下落，玩家可以左右移动并旋转方块以合理放置并消除得分，随时间加快下落速度提升挑战性。
+- **美少女拼图**（`games/pintu.html`）：经典图块滑动拼图玩法，将打乱的拼图碎片逐步复原。
+- **2048**（`games/ersilingba.html`）：通过方向键、WASD 或手机滑动合并相同数字，合成 2048 后还可以继续挑战更高分，并支持撤销一步与最高分保存。
+- **打砖块**（`games/dazhuankuai.html`）：拖动挡板反弹小球击碎全部砖块即可过关，清空后自动进入下一关且球速提升；共有 3 条生命，支持手机触摸拖动、鼠标与 ← → 键控制，并保存最高分。
+- **趣味数学大冒险**（`games/shuxue.html`）：卡通风格加减乘除极速心算冲关游戏。支持加法、减法、乘法、除法及四则混合挑战；拥有简单（10s）、普通（5s）、高危（3s）三档思考时间难度；题目难度平滑递进（共 75 关）；搭载独立音量滑轨调节与纯前端 Web Audio 自适应多声部背景音乐和音效，竖屏全屏、横屏留白，全部通关触发完美通关彩带盛典。
 
 ## 本项目的用户流程（业务逻辑）
 
@@ -54,11 +57,9 @@ python3 -m http.server 8000
 
 ## 在线演示
 
-- 示例在线地址： https://webgames.codetools.fun/
+- 网页在线示例： https://game.xionglele.cn/
 
 ## 贡献 & 许可
 
 - 欢迎通过 Issue 或 Pull Request 提交改进、修复或新游戏。请在 PR 中说明变更点和测试方法。
 - 仓库与 `app/src/main/assets/webgames/` 下包含 `LICENSE` 文件，请查看具体许可条款（例如 MIT）。
-
-如果你希望我把 README 翻译为英文、或把 `assets/webgames` 中的外部资源（CDN 引用）迁移到本地以支持完全离线体验，我可以继续帮你实现这些改动。

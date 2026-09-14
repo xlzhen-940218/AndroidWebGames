@@ -22,7 +22,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String URL = "https://webgames.codetools.fun/";
+    private static final String URL = "https://game.xionglele.cn/";
     private static final String LOCAL_URL = "file:///android_asset/webgames/index.html";
     private static final String PREFS_NAME = "WebGamesPrefs";
     private static final String PREF_MODE = "mode";
