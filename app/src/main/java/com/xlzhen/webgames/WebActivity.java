@@ -1,6 +1,7 @@
 package com.xlzhen.webgames;
 
 import android.annotation.SuppressLint;
+import android.graphics.Bitmap;
 import android.net.http.SslError;
 import android.os.Bundle;
 import android.webkit.JsPromptResult;
@@ -15,12 +16,18 @@ import androidx.appcompat.app.AppCompatActivity;
 
 public class WebActivity extends AppCompatActivity {
 
+    private GamePerformanceManager gamePerformanceManager;
+
+    @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_web);
 
+        gamePerformanceManager = new GamePerformanceManager(this, true);
+
         WebView webView = findViewById(R.id.webView);
+        gamePerformanceManager.configureWebViewForGaming(webView);
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setAllowFileAccess(true);
@@ -28,7 +35,19 @@ public class WebActivity extends AppCompatActivity {
         webView.getSettings().setAllowFileAccessFromFileURLs(true);
         webView.getSettings().setAllowUniversalAccessFromFileURLs(true);
         webView.getSettings().setMediaPlaybackRequiresUserGesture(false);
-        webView.setWebViewClient(new WebViewClient(){
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                super.onPageStarted(view, url, favicon);
+                gamePerformanceManager.onPageLoadingStarted(true);
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                gamePerformanceManager.onPageLoadingFinished(true);
+            }
+
             @SuppressLint("WebViewClientOnReceivedSslError")
             @Override
             public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
@@ -86,5 +105,29 @@ public class WebActivity extends AppCompatActivity {
         if (url != null) {
             webView.loadUrl(url);
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (gamePerformanceManager != null) {
+            gamePerformanceManager.onResume();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        if (gamePerformanceManager != null) {
+            gamePerformanceManager.onPause();
+        }
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (gamePerformanceManager != null) {
+            gamePerformanceManager.onDestroy();
+        }
+        super.onDestroy();
     }
 }

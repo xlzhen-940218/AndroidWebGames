@@ -3,7 +3,7 @@ package com.xlzhen.webgames;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.net.Uri;
+import android.graphics.Bitmap;
 import android.net.http.SslError;
 import android.os.Bundle;
 import android.view.View;
@@ -20,6 +20,9 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.compose.ui.platform.ComposeView;
+
+import com.xlzhen.webgames.ui.main.MainComposeHost;
 
 public class MainActivity extends AppCompatActivity {
     private static final String URL = "https://game.xionglele.cn/";
@@ -29,10 +32,12 @@ public class MainActivity extends AppCompatActivity {
     private static final int MODE_AUTO = 2;
     private static final int MODE_ONLINE = 0;
     private static final int MODE_OFFLINE = 1;
-    
+
     private WebView webView;
     private Button homeButton;
     private Button modeButton;
+    private MainComposeHost composeHost;
+    private GamePerformanceManager gamePerformanceManager;
     private int currentMode;
     private SharedPreferences preferences;
 
@@ -40,39 +45,117 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        gamePerformanceManager = new GamePerformanceManager(this, false);
+
         // 设置全屏
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-        setContentView(R.layout.activity_main);
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        );
 
         // 初始化SharedPreferences
         preferences = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         currentMode = preferences.getInt(PREF_MODE, MODE_AUTO);
 
-        webView = findViewById(R.id.webView);
-        homeButton = findViewById(R.id.homeButton);
-        modeButton = findViewById(R.id.modeButton);
-        
-        // 更新模式按钮文本
-        updateModeButtonText();
-        
-        // 获取当前URL
-        String url = getCurrentUrl();
+        if (ComposeMigrationFlags.isUseComposeMainActivityEnabled()) {
+            composeHost = new MainComposeHost(getModeButtonText(), getModeShortLabel());
+            ComposeView composeView = composeHost.createComposeView(
+                    this,
+                    this::handleHomeClick,
+                    this::showModeSelectionDialog,
+                    this::onComposeWebViewCreated
+            );
+            setContentView(composeView);
+        } else {
+            setContentView(R.layout.activity_main);
 
-        webView.getSettings().setJavaScriptEnabled(true);
-        webView.getSettings().setDomStorageEnabled(true);
-        webView.getSettings().setAllowFileAccess(true);
-        webView.getSettings().setAllowContentAccess(true);
-        webView.getSettings().setAllowFileAccessFromFileURLs(true);
-        webView.getSettings().setAllowUniversalAccessFromFileURLs(true);
-        webView.getSettings().setMediaPlaybackRequiresUserGesture(false);
-        webView.getSettings().setJavaScriptCanOpenWindowsAutomatically(true);
-        webView.setWebViewClient(new WebViewClient() {
+            webView = findViewById(R.id.webView);
+            homeButton = findViewById(R.id.homeButton);
+            modeButton = findViewById(R.id.modeButton);
+
+            // 更新模式按钮文本
+            updateModeButtonText();
+
+            configureWebView(webView);
+            homeButton.setOnClickListener(v -> handleHomeClick());
+            modeButton.setOnClickListener(v -> showModeSelectionDialog());
+
+            webView.loadUrl(getCurrentUrl());
+        }
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (webView != null && webView.canGoBack()) {
+                    webView.goBack();
+                } else {
+                    finish();
+                }
+            }
+        });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (gamePerformanceManager != null) {
+            gamePerformanceManager.onResume();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        if (gamePerformanceManager != null) {
+            gamePerformanceManager.onPause();
+        }
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (gamePerformanceManager != null) {
+            gamePerformanceManager.onDestroy();
+        }
+        super.onDestroy();
+    }
+
+    private void onComposeWebViewCreated(WebView createdWebView) {
+        if (this.webView == createdWebView) {
+            return;
+        }
+        this.webView = createdWebView;
+        configureWebView(createdWebView);
+        createdWebView.loadUrl(getCurrentUrl());
+    }
+
+    private void handleHomeClick() {
+        if (webView != null) {
+            webView.loadUrl(getCurrentUrl());
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void configureWebView(WebView targetWebView) {
+        if (gamePerformanceManager != null) {
+            gamePerformanceManager.configureWebViewForGaming(targetWebView);
+        }
+        targetWebView.getSettings().setJavaScriptEnabled(true);
+        targetWebView.getSettings().setDomStorageEnabled(true);
+        targetWebView.getSettings().setAllowFileAccess(true);
+        targetWebView.getSettings().setAllowContentAccess(true);
+        targetWebView.getSettings().setAllowFileAccessFromFileURLs(true);
+        targetWebView.getSettings().setAllowUniversalAccessFromFileURLs(true);
+        targetWebView.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        targetWebView.getSettings().setJavaScriptCanOpenWindowsAutomatically(true);
+        targetWebView.setWebViewClient(new WebViewClient() {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                if(request.getUrl().toString().endsWith("index.html") || request.getUrl().toString().equals("https://webgames.codetools.fun/")) {
+                if (request.getUrl().toString().endsWith("index.html")
+                        || request.getUrl().toString().equals("https://webgames.codetools.fun/")) {
                     return super.shouldOverrideUrlLoading(view, request);
-                }else{
+                } else {
                     Intent intent = new Intent(MainActivity.this, WebActivity.class);
                     intent.putExtra("url", request.getUrl().toString());
                     startActivity(intent);
@@ -87,16 +170,24 @@ public class MainActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                super.onPageStarted(view, url, favicon);
+                if (gamePerformanceManager != null) {
+                    gamePerformanceManager.onPageLoadingStarted(isGameUrl(url));
+                }
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                if (url.endsWith("index.html")|| url.equals("https://webgames.codetools.fun/")) {
-                    homeButton.setVisibility(View.GONE);
-                } else {
-                    homeButton.setVisibility(View.VISIBLE);
+                boolean isGamePage = isGameUrl(url);
+                setHomeButtonVisible(isGamePage);
+                if (gamePerformanceManager != null) {
+                    gamePerformanceManager.onPageLoadingFinished(isGamePage);
                 }
             }
         });
-        webView.setWebChromeClient(new WebChromeClient() {
+        targetWebView.setWebChromeClient(new WebChromeClient() {
 
             // 拦截 JavaScript 的 alert() 弹窗
             @Override
@@ -142,24 +233,22 @@ public class MainActivity extends AppCompatActivity {
                 return super.onJsPrompt(view, url, message, defaultValue, result);
             }
         });
-        homeButton.setOnClickListener(v -> webView.loadUrl(getCurrentUrl()));
-        
-        modeButton.setOnClickListener(v -> showModeSelectionDialog());
-
-        webView.loadUrl(url);
-
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                if (webView.canGoBack()) {
-                    webView.goBack();
-                } else {
-                    finish();
-                }
-            }
-        });
     }
-    
+
+    private boolean isGameUrl(String url) {
+        return url != null
+                && !url.endsWith("index.html")
+                && !url.equals("https://webgames.codetools.fun/");
+    }
+
+    private void setHomeButtonVisible(boolean visible) {
+        if (composeHost != null) {
+            composeHost.setShowHomeButton(visible);
+        } else if (homeButton != null) {
+            homeButton.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
+    }
+
     /**
      * 获取当前模式对应的URL
      */
@@ -174,7 +263,7 @@ public class MainActivity extends AppCompatActivity {
                 return NetworkUtils.isNetworkConnected(this) ? URL : LOCAL_URL;
         }
     }
-    
+
     /**
      * 显示模式选择对话框
      */
@@ -184,9 +273,9 @@ public class MainActivity extends AppCompatActivity {
                 getString(R.string.offline_mode) + " - " + getString(R.string.offline_mode_desc),
                 "自动模式 - 根据网络状态自动选择"
         };
-        
+
         int checkedItem = currentMode;
-        
+
         new AlertDialog.Builder(this)
                 .setTitle("选择游戏模式")
                 .setSingleChoiceItems(modes, checkedItem, (dialog, which) -> {
@@ -195,10 +284,12 @@ public class MainActivity extends AppCompatActivity {
                         currentMode = newMode;
                         preferences.edit().putInt(PREF_MODE, currentMode).apply();
                         updateModeButtonText();
-                        
+
                         // 重新加载页面
-                        webView.loadUrl(getCurrentUrl());
-                        
+                        if (webView != null) {
+                            webView.loadUrl(getCurrentUrl());
+                        }
+
                         String modeName = "";
                         switch (currentMode) {
                             case MODE_ONLINE:
@@ -211,8 +302,8 @@ public class MainActivity extends AppCompatActivity {
                                 modeName = "自动模式";
                                 break;
                         }
-                        
-                        Toast.makeText(MainActivity.this, 
+
+                        Toast.makeText(MainActivity.this,
                                 "已切换到" + modeName, Toast.LENGTH_SHORT).show();
                     }
                     dialog.dismiss();
@@ -220,11 +311,8 @@ public class MainActivity extends AppCompatActivity {
                 .setNegativeButton("取消", null)
                 .show();
     }
-    
-    /**
-     * 更新模式按钮文本
-     */
-    private void updateModeButtonText() {
+
+    private String getModeButtonText() {
         String modeText;
         switch (currentMode) {
             case MODE_ONLINE:
@@ -238,6 +326,29 @@ public class MainActivity extends AppCompatActivity {
                 modeText = "自动";
                 break;
         }
-        modeButton.setText(String.format(getString(R.string.current_mode), modeText));
+        return String.format(getString(R.string.current_mode), modeText);
+    }
+
+    private String getModeShortLabel() {
+        switch (currentMode) {
+            case MODE_ONLINE:
+                return "在线";
+            case MODE_OFFLINE:
+                return "离线";
+            case MODE_AUTO:
+            default:
+                return "自动";
+        }
+    }
+
+    /**
+     * 更新模式按钮文本
+     */
+    private void updateModeButtonText() {
+        if (composeHost != null) {
+            composeHost.updateMode(getModeButtonText(), getModeShortLabel());
+        } else if (modeButton != null) {
+            modeButton.setText(getModeButtonText());
+        }
     }
 }
