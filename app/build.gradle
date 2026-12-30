@@ -6,6 +6,13 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// CI 签名：由 GitHub Actions 注入环境变量；本地构建不受影响（保持不签名）
+def ciKeystoreFile = System.getenv("KEYSTORE_FILE")
+def ciKeystorePassword = System.getenv("KEYSTORE_PASSWORD")
+def ciKeyAlias = System.getenv("KEY_ALIAS")
+def ciKeyPassword = System.getenv("KEY_PASSWORD")
+def hasCiSigning = [ciKeystoreFile, ciKeystorePassword, ciKeyAlias, ciKeyPassword].every { it != null && !it.isEmpty() }
+
 android {
     namespace 'com.xlzhen.webgames'
     compileSdk {
@@ -16,16 +23,29 @@ android {
         applicationId "com.xlzhen.webgames"
         minSdk 26
         targetSdk 37
-        versionCode 7
-        versionName "1.0.1.5"
+        versionCode 8
+        versionName "1.0.1.6"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        release {
+            if (hasCiSigning) {
+                storeFile file(ciKeystoreFile)
+                storePassword ciKeystorePassword
+                keyAlias ciKeyAlias
+                keyPassword ciKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasCiSigning) {
+                signingConfig signingConfigs.release
+            }
         }
     }
     buildFeatures {
